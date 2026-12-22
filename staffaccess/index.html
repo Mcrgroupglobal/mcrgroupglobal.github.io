@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Staff Access | MCR Group Global</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#eef0f2;color:#000}
+header{background:#000;color:#fff;padding:18px 24px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:20px;margin:0}
+.box{background:#fff;border-radius:18px;padding:24px}
+#login{max-width:400px;margin:60px auto}
+#app{display:grid;grid-template-columns:300px 1fr;gap:20px;max-width:1200px;margin:24px auto;padding:0 16px;align-items:start}
+input,select,textarea{width:100%;padding:11px 16px;border:1.5px solid #000;border-radius:999px;font:inherit;margin-bottom:12px;background:#fff}
+button{font:inherit;font-weight:600;padding:9px 18px;border-radius:999px;border:1.5px solid #000;background:#000;color:#fff;cursor:pointer}
+button.alt{background:#fff;color:#000}button:disabled{opacity:.4}
+header button{border-color:#fff}
+#clients button{display:block;width:100%;text-align:left;border-radius:10px;margin-bottom:6px;background:#fff;color:#000;border-color:#d5dae0}
+#clients button[aria-current=true]{background:#000;color:#fff}
+small{color:#5b6b7f;display:block}[aria-current=true] small{color:#ccc}
+.doc{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid #d5dae0;padding:12px 0;flex-wrap:wrap;overflow-wrap:anywhere}
+.doc select{width:auto;margin:0;padding:7px 12px}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:12px 20px;border-radius:10px;border:1px solid #fff}
+@media(max-width:760px){#app{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>MCR Staff Access</h1><button id="out" hidden>Sign out</button></header>
+
+<form id="login" class="box">
+  <h2>Staff sign in</h2>
+  <label for="em">Email</label><input id="em" type="email" autocomplete="email" required>
+  <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required>
+  <button>Sign in</button>
+</form>
+
+<main id="app" hidden>
+  <aside class="box">
+    <h2>Clients</h2>
+    <small id="waiting"></small>
+    <input id="find" type="search" placeholder="Search name or business" aria-label="Search clients">
+    <div id="clients"></div>
+  </aside>
+  <section class="box">
+    <div id="none">Choose a client to see their documents.</div>
+    <div id="client" hidden>
+      <h2 id="cName"></h2><small id="cInfo"></small>
+      <p><button id="approve">Approve account</button> <button id="suspend" class="alt">Suspend</button></p>
+      <form id="up">
+        <h3>Send a document to this client</h3>
+        <input id="file" type="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png">
+        <select id="cat" aria-label="Category"><option>Bookkeeping &amp; Accounting</option><option>SARS &amp; Tax</option><option>CIPC</option><option>NPO</option><option>COIDA</option><option>Payroll</option><option>Other</option></select>
+        <input id="note" maxlength="500" placeholder="Note to client (optional)">
+        <button id="send">Upload for client</button>
+      </form>
+      <h3>From the client</h3><div id="from"></div>
+      <h3>Sent to the client</h3><div id="to"></div>
+    </div>
+  </section>
+</main>
+<div id="msg" role="status" hidden></div>
+
+<script src="/assets/supabase.js"></script>
+<script>
+var sb = supabase.createClient('https://bikeejrywybarlwljjvv.supabase.co', 'sb_publishable_V_boxojWqDKSid4cKo6nWA_M1Zd3Exl');
+var BUCKET = 'client-documents', clients = [], current = null, me = null, timer;
+var TYPES = {pdf:'application/pdf', doc:'application/msword', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls:'application/vnd.ms-excel', xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv:'text/csv',
+  jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png'};
+function $(id){ return document.getElementById(id); }
+function say(t){ $('msg').textContent = t; $('msg').hidden = false; clearTimeout(timer); timer = setTimeout(function(){ $('msg').hidden = true; }, 5000); }
+function el(tag, text, parent){ var e = document.createElement(tag); if(text) e.textContent = text; if(parent) parent.appendChild(e); return e; }
+
+async function start(){
+  var user = (await sb.auth.getUser()).data.user;
+  if(!user) return;
+  var p = (await sb.from('profiles').select('role,status').eq('id', user.id).single()).data;
+  if(!p || p.status !== 'active' || (p.role !== 'staff' && p.role !== 'admin')){
+    await sb.auth.signOut(); return say('This account does not have staff access.');
+  }
+  me = user.id; $('login').hidden = true; $('app').hidden = false; $('out').hidden = false;
+  loadClients();
+}
+
+async function loadClients(){
+  var r = await sb.from('profiles').select('*').eq('role', 'client').order('created_at', {ascending:false});
+  if(r.error) return say(r.error.message);
+  // Accounts waiting for approval go to the top.
+  clients = r.data.sort(function(a, b){ return (b.status === 'pending') - (a.status === 'pending'); });
+  var n = clients.filter(function(c){ return c.status === 'pending'; }).length;
+  $('waiting').textContent = n ? n + ' waiting for approval' : '';
+  drawClients();
+  if(current) pick(current.id);
+}
+
+function drawClients(){
+  var q = $('find').value.toLowerCase(), box = $('clients');
+  box.textContent = '';
+  clients.filter(function(c){ return (c.full_name + ' ' + c.organisation).toLowerCase().includes(q); }).forEach(function(c){
+    var b = el('button', c.organisation || c.full_name || 'Unnamed client', box);
+    el('small', c.full_name + ' (' + c.status + ')', b);
+    b.setAttribute('aria-current', current && current.id === c.id);
+    b.onclick = function(){ pick(c.id); };
+  });
+  if(!box.children.length) el('p', 'No clients found.', box);
+}
+
+async function pick(id){
+  // Never carry a chosen file or the previous client's documents over to another client.
+  if(!current || current.id !== id){ $('up').reset(); $('from').textContent = ''; $('to').textContent = ''; }
+  current = clients.find(function(c){ return c.id === id; });
+  if(!current) return;
+  drawClients();
+  $('none').hidden = true; $('client').hidden = false;
+  $('cName').textContent = current.organisation || current.full_name;
+  $('cInfo').textContent = [current.full_name, current.phone, current.client_type, 'Status: ' + current.status].filter(Boolean).join(', ');
+  $('approve').hidden = current.status === 'active';
+  $('suspend').hidden = current.status === 'suspended';
+  var r = await sb.from('documents').select('*').eq('client_id', id).order('created_at', {ascending:false});
+  if(current.id !== id) return;
+  if(r.error) return say(r.error.message);
+  drawDocs($('from'), r.data.filter(function(d){ return d.direction === 'from_client'; }));
+  drawDocs($('to'), r.data.filter(function(d){ return d.direction === 'to_client'; }));
+}
+
+function drawDocs(box, docs){
+  box.textContent = '';
+  if(!docs.length) el('p', 'Nothing yet.', box);
+  docs.forEach(function(d){
+    var row = el('div', '', box); row.className = 'doc';
+    var info = el('div', d.name, row);
+    el('small', [d.category, new Date(d.created_at).toLocaleDateString('en-ZA'), d.note].filter(Boolean).join(', '), info);
+    var actions = el('div', '', row);
+    if(d.direction === 'from_client'){
+      var s = el('select', '', actions); s.setAttribute('aria-label', 'Status');
+      [['received','Received'],['in_review','Being reviewed'],['completed','Completed']].forEach(function(o){ el('option', o[1], s).value = o[0]; });
+      s.value = d.status;
+      s.onchange = async function(){
+        var r = await sb.from('documents').update({status:s.value}).eq('id', d.id);
+        if(r.error){ s.value = d.status; return say(r.error.message); }
+        d.status = s.value; say('Status updated.');
+      };
+    } else el('small', d.status === 'viewed' ? 'Downloaded by client' : 'Not downloaded yet', actions);
+    var b = el('button', 'Download', actions);
+    b.onclick = async function(){
+      var r = await sb.storage.from(BUCKET).createSignedUrl(d.storage_path, 60, {download:d.name});
+      if(r.error) return say(r.error.message);
+      location.href = r.data.signedUrl;
+    };
+    if(d.direction === 'to_client'){
+      var x = el('button', 'Delete', actions); x.className = 'alt';
+      x.onclick = async function(){
+        if(!confirm('Delete "' + d.name + '"? The client will no longer see it.')) return;
+        x.disabled = true;
+        var r = await sb.from('documents').delete().eq('id', d.id);
+        if(r.error){ x.disabled = false; return say(r.error.message); }
+        var f = await sb.storage.from(BUCKET).remove([d.storage_path]);
+        say(f.error ? 'Removed from the list, but the stored file remains: ' + f.error.message : 'Document deleted.');
+        pick(current.id);
+      };
+    }
+  });
+}
+
+async function setStatus(status){
+  var r = await sb.rpc('set_client_status', {p_client:current.id, p_status:status});
+  if(r.error) return say(r.error.message);
+  say(status === 'active' ? 'Account approved.' : 'Account suspended.');
+  loadClients();
+}
+
+$('up').onsubmit = async function(e){
+  e.preventDefault();
+  var f = $('file').files[0], c = current;
+  if(!f) return;
+  if(f.size > 10485760) return say('That file is over 10 MB.');
+  if(c.status !== 'active') return say('Approve this client first so they can see the file.');
+  var type = TYPES[f.name.split('.').pop().toLowerCase()];
+  if(!type) return say('That file type is not allowed.');
+  var category = $('cat').value, note = $('note').value.trim() || null;
+  $('send').disabled = true;
+  var path = c.id + '/to_client/' + crypto.randomUUID() + '-' + f.name.replace(/[^\w.\-]+/g, '_').slice(-100);
+  var up = await sb.storage.from(BUCKET).upload(path, f, {contentType:type});
+  var error = up.error;
+  if(!error){
+    error = (await sb.from('documents').insert({client_id:c.id, direction:'to_client', status:'new', name:f.name.slice(-255),
+      category:category, note:note, storage_path:path, size_bytes:f.size, mime_type:type, uploaded_by:me})).error;
+    if(error) await sb.storage.from(BUCKET).remove([path]);
+  }
+  $('send').disabled = false;
+  if(error) return say('Upload failed: ' + error.message);
+  $('up').reset(); say('Sent to ' + (c.organisation || c.full_name) + '.'); pick(current.id);
+};
+
+$('login').onsubmit = async function(e){
+  e.preventDefault();
+  var r = await sb.auth.signInWithPassword({email:$('em').value.trim(), password:$('pw').value});
+  if(r.error) return say(r.error.message);
+  start();
+};
+$('out').onclick = async function(){ await sb.auth.signOut(); location.reload(); };
+$('approve').onclick = function(){ setStatus('active'); };
+$('suspend').onclick = function(){ setStatus('suspended'); };
+$('find').oninput = drawClients;
+start();
+</script>
+</body>
+</html>
