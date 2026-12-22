@@ -23,6 +23,7 @@ small{color:#5b6b7f;display:block}[aria-current=true] small{color:#ccc}
 .doc{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid #d5dae0;padding:12px 0;flex-wrap:wrap;overflow-wrap:anywhere}
 .doc select{width:auto;margin:0;padding:7px 12px}
 #msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:12px 20px;border-radius:10px;border:1px solid #fff}
+.powered{text-align:center;margin:32px 16px;padding-bottom:8px;font-size:12px;color:#5b6b7f;letter-spacing:.03em}.powered b{color:#000}
 @media(max-width:760px){#app{grid-template-columns:1fr}}
 </style>
 </head>
@@ -60,11 +61,12 @@ small{color:#5b6b7f;display:block}[aria-current=true] small{color:#ccc}
     </div>
   </section>
 </main>
+<footer class="powered">Powered by <b>GIOTRADE</b> TECHNOLOGIES&reg;</footer>
 <div id="msg" role="status" hidden></div>
 
 <script src="/assets/supabase.js"></script>
 <script>
-var sb = supabase.createClient('https://bikeejrywybarlwljjvv.supabase.co', 'sb_publishable_V_boxojWqDKSid4cKo6nWA_M1Zd3Exl');
+var sb = supabase.createClient('https://bikeejrywybarlwljjvv.supabase.co', 'sb_publishable_V_boxojWqDKSid4cKo6nWA_M1Zd3Exl', {auth:{storageKey:'mcr-staff-auth'}});
 var BUCKET = 'client-documents', clients = [], current = null, me = null, timer;
 var TYPES = {pdf:'application/pdf', doc:'application/msword', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xls:'application/vnd.ms-excel', xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv:'text/csv',
@@ -138,8 +140,8 @@ function drawDocs(box, docs){
       [['received','Received'],['in_review','Being reviewed'],['completed','Completed']].forEach(function(o){ el('option', o[1], s).value = o[0]; });
       s.value = d.status;
       s.onchange = async function(){
-        var r = await sb.from('documents').update({status:s.value}).eq('id', d.id);
-        if(r.error){ s.value = d.status; return say(r.error.message); }
+        var r = await sb.from('documents').update({status:s.value}).eq('id', d.id).select('id');
+        if(r.error || !r.data.length){ s.value = d.status; return say(r.error ? r.error.message : 'Not saved. Please sign out and sign in again.'); }
         d.status = s.value; say('Status updated.');
       };
     } else el('small', d.status === 'viewed' ? 'Downloaded by client' : 'Not downloaded yet', actions);
@@ -154,8 +156,8 @@ function drawDocs(box, docs){
       x.onclick = async function(){
         if(!confirm('Delete "' + d.name + '"? The client will no longer see it.')) return;
         x.disabled = true;
-        var r = await sb.from('documents').delete().eq('id', d.id);
-        if(r.error){ x.disabled = false; return say(r.error.message); }
+        var r = await sb.from('documents').delete().eq('id', d.id).select('id');
+        if(r.error || !r.data.length){ x.disabled = false; return say(r.error ? r.error.message : 'Not deleted. Please sign out and sign in again.'); }
         var f = await sb.storage.from(BUCKET).remove([d.storage_path]);
         say(f.error ? 'Removed from the list, but the stored file remains: ' + f.error.message : 'Document deleted.');
         pick(current.id);
