@@ -1561,7 +1561,7 @@ img,svg,video{max-width:100%}
           </div>
           <div class="pfield" id="consentField"><label class="pcheck" for="upConsent"><input id="upConsent" type="checkbox" required><span>I agree to MCR Group Global processing my personal information as described in the <a href="../privacy-policy/" target="_blank" rel="noopener">Privacy Policy (POPIA)</a>.</span></label><div class="errmsg">Please accept to continue.</div></div>
           <button class="pbtn pbtn-primary" type="submit">Request account</button>
-          <p class="pnote" style="margin-top:0">Our team reviews new accounts before access is activated. You will be told by email once your account is ready.</p>
+          <p class="pnote" style="margin-top:0">After you confirm your email address, you can sign in straight away.</p>
         </form>
       </div>
     </div>
@@ -1710,9 +1710,9 @@ document.querySelectorAll('.faq-question').forEach(button => {
     return sb.from('profiles').select('full_name,organisation,role,status').eq('id', uid).maybeSingle().then(function(r){ return r.data || null; });
   }
   var NOT_ACTIVE = {
-    pending: 'Your account is awaiting approval by our team. We will email you as soon as it is active.',
+    pending: 'Your account is not active yet. Please contact us for help.',
     suspended: 'This account is not currently active. Please contact us for help.',
-    staff: 'This sign-in is for clients. The staff area is not available yet.'
+    staff: 'This sign-in is for clients. Staff sign in at mcrgroupglobal.co.za/staffaccess.'
   };
 
   /* ================= LOGIN PAGE ================= */
@@ -1796,10 +1796,19 @@ document.querySelectorAll('.faq-question').forEach(button => {
         email: em.value.trim(), password: p1.value,
         options: { emailRedirectTo: location.origin + '/portal/', data: { full_name:n.value.trim(), organisation:o.value.trim(), phone:ph.value.trim(), client_type:$('upType').value } }
       }).then(function(r){
-        busy(fUp,false);
-        if(r.error){ say(/password/i.test(r.error.message) ? 'That password is too weak. Please choose a longer, less common one.' : 'We could not create your account. Please check your details and try again.', 'bad'); return; }
-        fUp.reset();
-        say('Thank you. We have emailed you a link to confirm your address. Once confirmed, our team will review your account and email you when access is active.', 'ok');
+        if(r.error){
+          busy(fUp,false);
+          var t = r.error.message;
+          say(/already registered/i.test(t) ? 'An account with this email already exists. Please sign in instead.'
+            : /rate limit/i.test(t) ? 'We are receiving too many requests. Please try again in an hour.'
+            : /password/i.test(t) ? 'That password is too weak. Please choose a longer, less common one.'
+            : 'We could not create your account. Please check your details and try again.', 'bad');
+          return;
+        }
+        var done = function(text){ busy(fUp,false); fUp.reset(); say(text, 'ok'); };
+        // With email confirmation off, Supabase signs them in straight away.
+        if(r.data.session){ location.href='dashboard/'; return; }
+        done('Thank you. We have emailed you a link to confirm your address. Once confirmed, you can sign in.');
       }).catch(function(){ busy(fUp,false); say('Something went wrong. Please try again.','bad'); });
     });
     document.querySelectorAll('.pfield input, .pfield select').forEach(function(i){ i.addEventListener('input', function(){ fieldErr(i,false); }); });
