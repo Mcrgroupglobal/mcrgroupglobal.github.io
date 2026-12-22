@@ -1418,7 +1418,7 @@ img,svg,video{max-width:100%}
       <footer class="menu-footer">
         <dl class="menu-footer-info">
           <div><svg class="mf-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg><dt>Phone</dt><dd><a href="tel:+27661321471">066 132 1471</a></dd></div>
-          <div><svg class="mf-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><dt>Email</dt><dd><a href="mailto:mcrgroupglobal@gmail.com">mcrgroupglobal@gmail.com</a></dd></div>
+          <div><svg class="mf-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><dt>Email</dt><dd><a href="mailto:info@mcrgroupglobal.co.za">info@mcrgroupglobal.co.za</a></dd></div>
           <div><svg class="mf-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg><dt>Office</dt><dd>9209 Unomyayi Circle, Pimville, Johannesburg, 1809</dd></div>
         </dl>
         <p class="menu-footer-copy">&copy; 2026 MCR Group Global (PTY) LTD (Reg. No. 2026/155987/07). All Rights Reserved.</p>
@@ -1453,7 +1453,7 @@ img,svg,video{max-width:100%}
           <p class="footer-sub">Get in touch</p>
           <p class="footer-line has-ico"><svg class="ft-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg><span class="ft-txt">9209 Unomyayi Circle, Pimville,<br>Johannesburg, 1809</span></p>
           <p class="footer-line has-ico"><svg class="ft-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg><span class="ft-txt">T <a href="tel:+27661321471">066 132 1471</a></span></p>
-          <p class="footer-line has-ico"><svg class="ft-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><span class="ft-txt"><a href="mailto:mcrgroupglobal@gmail.com">mcrgroupglobal@gmail.com</a></span></p>
+          <p class="footer-line has-ico"><svg class="ft-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg><span class="ft-txt"><a href="mailto:info@mcrgroupglobal.co.za">info@mcrgroupglobal.co.za</a></span></p>
         </div>
         <div class="footer-col">
           <h4 class="footer-title">MCR <span>Group Global</span></h4>
@@ -1560,5 +1560,25 @@ document.querySelectorAll('.faq-question').forEach(button => {
 
 
 
+<!-- back-to-top -->
+<style>
+.back-to-top{position:fixed;right:20px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border:0;border-radius:50%;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:998;box-shadow:0 0 0 1.5px rgba(255,255,255,.9),0 4px 16px rgba(0,0,0,.35);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s ease,transform .25s ease,visibility .25s,background .2s ease}
+body:has(.whatsapp-float) .back-to-top{bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+@media(max-width:700px){body:has(.whatsapp-float) .back-to-top{bottom:calc(80px + env(safe-area-inset-bottom,0px))}}
+.back-to-top.is-visible{opacity:1;visibility:visible;transform:none}
+.back-to-top:hover{background:#1a1a1a}
+.back-to-top:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.back-to-top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media(prefers-reduced-motion:reduce){.back-to-top{transition:none}}
+</style>
+<button type="button" class="back-to-top" id="backToTop" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<script>
+(function(){var b=document.getElementById('backToTop');if(!b)return;
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function t(){b.classList.toggle('is-visible',(window.pageYOffset||document.documentElement.scrollTop)>500)}
+window.addEventListener('scroll',t,{passive:true});t();
+b.addEventListener('click',function(){window.scrollTo({top:0,behavior:reduce?'auto':'smooth'})});})();
+</script>
+<!-- /back-to-top -->
 </body>
 </html>
