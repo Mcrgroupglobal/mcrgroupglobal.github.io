@@ -108,7 +108,7 @@ footer a:focus-visible{outline-color:#fff}
     <h2>1. Who we are</h2>
     <p>The &ldquo;responsible party&rdquo; (the entity that decides why and how your personal information is processed) is:</p>
     <div class="card">
-      <p><strong>MCR Group Global (PTY) LTD</strong><br>Registration No. 2026/155987/07<br>9209 Unomyayi Circle, Pimville, Johannesburg, 1809<br>Email: <a href="mailto:mcrgroupglobal@gmail.com">mcrgroupglobal@gmail.com</a></p>
+      <p><strong>MCR Group Global (PTY) LTD</strong><br>Registration No. 2026/155987/07<br>9209 Unomyayi Circle, Pimville, Johannesburg, 1809<br>Email: <a href="mailto:info@mcrgroupglobal.co.za">info@mcrgroupglobal.co.za</a></p>
     </div>
     <p>We provide bookkeeping, tax (SARS), company registration (CIPC), NPO registration, COIDA and business administration support to small and medium enterprises and non-profit organisations in South Africa.</p>
   </section>
@@ -181,7 +181,7 @@ footer a:focus-visible{outline-color:#fff}
       <li>object to direct marketing and not be contacted for it unless you have consented;</li>
       <li>lodge a complaint with the Information Regulator (see section 11).</li>
     </ul>
-    <p>To use any of these rights, email <a href="mailto:mcrgroupglobal@gmail.com">mcrgroupglobal@gmail.com</a>. We may need to verify your identity first, and we will respond within a reasonable time.</p>
+    <p>To use any of these rights, email <a href="mailto:info@mcrgroupglobal.co.za">info@mcrgroupglobal.co.za</a>. We may need to verify your identity first, and we will respond within a reasonable time.</p>
   </section>
 
   <section id="marketing">
@@ -198,7 +198,7 @@ footer a:focus-visible{outline-color:#fff}
     <h2>11. Contact &amp; complaints</h2>
     <p>For questions about this policy or about how we handle your information, contact our Information Officer:</p>
     <div class="card">
-      <p><strong>Information Officer, MCR Group Global (PTY) LTD</strong><br>Email: <a href="mailto:mcrgroupglobal@gmail.com">mcrgroupglobal@gmail.com</a><br>9209 Unomyayi Circle, Pimville, Johannesburg, 1809</p>
+      <p><strong>Information Officer, MCR Group Global (PTY) LTD</strong><br>Email: <a href="mailto:info@mcrgroupglobal.co.za">info@mcrgroupglobal.co.za</a><br>9209 Unomyayi Circle, Pimville, Johannesburg, 1809</p>
     </div>
     <p>If you believe we have not handled your personal information properly and we have not resolved your concern, you may complain to the <strong>Information Regulator (South Africa)</strong>:</p>
     <div class="card">
@@ -220,5 +220,25 @@ footer a:focus-visible{outline-color:#fff}
     <p class="fnav"><a href="../">Home</a> &middot; <a href="../#about">About</a> &middot; <a href="../#services">Services</a> &middot; <a href="../why-choose-mcr-group/">Why Choose Us</a> &middot; <a href="../our-team/">Our Team</a> &middot; <a href="../#faq">FAQ</a> &middot; <a href="../careers/">Careers</a> &middot; <a href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">Back to top</a></p>
   </div>
 </footer>
+<!-- back-to-top -->
+<style>
+.back-to-top{position:fixed;right:20px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:44px;height:44px;border:0;border-radius:50%;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:998;box-shadow:0 0 0 1.5px rgba(255,255,255,.9),0 4px 16px rgba(0,0,0,.35);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s ease,transform .25s ease,visibility .25s,background .2s ease}
+body:has(.whatsapp-float) .back-to-top{bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+@media(max-width:700px){body:has(.whatsapp-float) .back-to-top{bottom:calc(80px + env(safe-area-inset-bottom,0px))}}
+.back-to-top.is-visible{opacity:1;visibility:visible;transform:none}
+.back-to-top:hover{background:#1a1a1a}
+.back-to-top:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.back-to-top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media(prefers-reduced-motion:reduce){.back-to-top{transition:none}}
+</style>
+<button type="button" class="back-to-top" id="backToTop" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<script>
+(function(){var b=document.getElementById('backToTop');if(!b)return;
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function t(){b.classList.toggle('is-visible',(window.pageYOffset||document.documentElement.scrollTop)>500)}
+window.addEventListener('scroll',t,{passive:true});t();
+b.addEventListener('click',function(){window.scrollTo({top:0,behavior:reduce?'auto':'smooth'})});})();
+</script>
+<!-- /back-to-top -->
 </body>
 </html>
