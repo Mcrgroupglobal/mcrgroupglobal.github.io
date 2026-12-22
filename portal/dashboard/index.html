@@ -1820,6 +1820,11 @@ document.querySelectorAll('.faq-question').forEach(button => {
       });
     }
 
+    // Pick up status changes and new documents without a page reload.
+    var refresh=function(){ if(uid && !document.hidden) loadDocs(); };
+    setInterval(refresh, 20000);
+    document.addEventListener('visibilitychange', refresh);
+
     sb.auth.onAuthStateChange(function(ev){ if(ev==='SIGNED_OUT') location.replace('../'); });
     sb.auth.getSession().then(function(s){
       var ses = s.data && s.data.session;
