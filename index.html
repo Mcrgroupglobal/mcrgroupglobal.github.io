@@ -2198,5 +2198,19 @@ window.addEventListener('scroll',t,{passive:true});t();
 b.addEventListener('click',function(){window.scrollTo({top:0,behavior:reduce?'auto':'smooth'})});})();
 </script>
 <!-- /back-to-top -->
+<script>
+/* Menu "Contact": close the menu first, then scroll to the footer */
+document.querySelectorAll('#menu-overlay a[href="#contact"]').forEach(function(a){
+  a.addEventListener('click',function(e){
+    var f=document.getElementById('contact');
+    if(!f) return;
+    e.preventDefault();
+    document.body.classList.remove('menu-open');
+    var go=function(){f.scrollIntoView({behavior:'smooth',block:'start'})};
+    setTimeout(go,100);
+    setTimeout(go,900); /* again, in case the page height changed on the way */
+  });
+});
+</script>
 </body>
 </html>
