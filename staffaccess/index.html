@@ -42,6 +42,7 @@ small{color:var(--muted);display:block}
 .punch>img{width:120px}.punch h1{font-size:22px;margin-top:12px}.punch p{margin:4px 0;color:var(--muted)}
 #time{display:block;font-size:56px;font-weight:700;line-height:1.2;margin:16px 0 0;font-variant-numeric:tabular-nums}
 .punch button,dialog button{width:100%;margin-top:12px;padding:14px}
+#reason{margin-top:8px}
 #log{list-style:none;padding:0;margin:20px 0 0;text-align:left}#log li{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0}
 .punch .pb{margin-top:20px}
 dialog::backdrop{background:rgba(0,0,0,.55)}
@@ -122,6 +123,7 @@ h3{font-size:16px;margin-bottom:8px}
     <p id="today"></p>
     <strong id="time"></strong>
     <p id="state" role="status"></p>
+    <select id="reason" aria-label="Reason for visit" hidden><option value="">Reason for visit</option><option>Inspection</option><option>Maintenance</option><option>Support</option><option>Installation</option><option>Training</option><option>Other</option></select>
     <button id="punch"></button>
     <button id="view" class="alt">View workspace</button>
     <ul id="log"></ul>
@@ -193,14 +195,15 @@ async function start(){
   if(!p || p.status !== 'active' || (p.role !== 'staff' && p.role !== 'admin')){
     await sb.auth.signOut(); return say('This account does not have staff access.');
   }
-  me = user.id; $('gate').hidden = true; $('out').hidden = false;
+  me = user.id; isIT = /^ITSU/.test(p.employee_number || ''); $('gate').hidden = true; $('out').hidden = false;
   $('hello').textContent = 'Hello, ' + (p.full_name || p.employee_number);
   show('clock'); tick(); setInterval(tick, 1000); loadClock();
 }
 
 // Time clock. Times are saved by the database; this screen only displays them.
-var ZONE = 'Africa/Johannesburg', last = 'clock_out';
+var ZONE = 'Africa/Johannesburg', last = 'clock_out', isIT = false;
 var LABEL = {clock_in:'Clocked in', tea_start:'Tea break started', tea_end:'Back from tea', clock_out:'Clocked out'};
+function label(x){ return LABEL[x.action] + (x.reason ? ' (' + x.reason + ')' : ''); }
 function hm(d){ return d.toLocaleTimeString('en-ZA', {timeZone:ZONE, hour:'2-digit', minute:'2-digit'}); }
 function day(d){ return d.toLocaleDateString('en-ZA', {timeZone:ZONE, weekday:'long', day:'numeric', month:'long'}); }
 function show(id){ $('clock').hidden = id !== 'clock'; $('app').hidden = id !== 'app'; scrollTo(0, 0); }
@@ -214,27 +217,34 @@ function tick(){
 async function loadClock(){
   $('punch').disabled = true;
   var since = new Date(Date.now() - 2 * 86400000).toISOString();
-  var r = await sb.from('time_events').select('action,at').eq('staff_id', me).gte('at', since).order('at').order('id');
+  var r = await sb.from('time_events').select('action,at,reason').eq('staff_id', me).gte('at', since).order('at').order('id');
   if(r.error){ $('state').textContent = 'Could not load your times. Refresh the page.'; return say(r.error.message); }
   var rows = r.data.filter(function(x){ return day(new Date(x.at)) === day(new Date()); });
   var row = rows[rows.length - 1];
   last = row ? row.action : 'clock_out';
-  $('state').textContent = row ? LABEL[last] + ' at ' + hm(new Date(row.at)) : 'You have not clocked in today.';
+  $('state').textContent = row ? label(row) + ' at ' + hm(new Date(row.at)) : 'You have not clocked in today.';
   $('punch').textContent = last === 'clock_out' ? 'Clock In' : last === 'tea_start' ? 'End Tea Break' : 'Clock Out';
   $('punch').disabled = false;
+  $('reason').hidden = !(isIT && last === 'clock_out'); $('reason').value = '';
   $('view').hidden = !row;
   $('log').textContent = '';
-  rows.forEach(function(x){ var li = el('li', '', $('log')); el('span', LABEL[x.action], li); el('b', hm(new Date(x.at)), li); });
+  rows.forEach(function(x){ var li = el('li', '', $('log')); el('span', label(x), li); el('b', hm(new Date(x.at)), li); });
 }
 
 async function clockAction(action){
   $('ask').close(); $('punch').disabled = true;
-  var r = await sb.rpc('clock_action', {p_action:action});
+  var args = {p_action:action};
+  if(isIT && action === 'clock_in') args.p_reason = $('reason').value;
+  var r = await sb.rpc('clock_action', args);
   if(r.error) say(r.error.message);
   await loadClock();
 }
 $('punch').onclick = function(){
-  if(last === 'clock_out') return clockAction('clock_in');
+  if(last === 'clock_out'){
+    if(isIT && !$('reason').value){ $('reason').focus(); return say('Choose a reason for the visit first.'); }
+    return clockAction('clock_in');
+  }
+  if(isIT) return clockAction('clock_out');
   if(last === 'tea_start') return clockAction('tea_end');
   $('ask').showModal();
 };
