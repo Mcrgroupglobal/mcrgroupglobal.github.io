@@ -204,12 +204,12 @@ async function start(){
 var ZONE = 'Africa/Johannesburg', last = 'clock_out', isIT = false;
 var LABEL = {clock_in:'Clocked in', tea_start:'Tea break started', tea_end:'Back from tea', clock_out:'Clocked out'};
 function label(x){ return LABEL[x.action] + (x.reason ? ' (' + x.reason + ')' : ''); }
-function hm(d){ return d.toLocaleTimeString('en-ZA', {timeZone:ZONE, hour:'2-digit', minute:'2-digit'}); }
+function hm(d){ return d.toLocaleTimeString('en-ZA', {timeZone:ZONE, hour:'2-digit', minute:'2-digit', second:'2-digit'}); }
 function day(d){ return d.toLocaleDateString('en-ZA', {timeZone:ZONE, weekday:'long', day:'numeric', month:'long'}); }
 function show(id){ $('clock').hidden = id !== 'clock'; $('app').hidden = id !== 'app'; scrollTo(0, 0); }
 var shownDay = '';
 function tick(){
-  var now = new Date(); $('time').textContent = hm(now); $('today').textContent = day(now);
+  var now = new Date(); $('time').textContent = hm(now); $('today').textContent = day(now) + ' (SAST)';
   if(shownDay && shownDay !== day(now)) loadClock();
   shownDay = day(now);
 }
@@ -306,7 +306,7 @@ function drawDocs(box, docs){
   docs.forEach(function(d){
     var row = el('div', '', box); row.className = 'doc';
     var info = el('div', d.name, row);
-    el('small', [d.category, new Date(d.created_at).toLocaleDateString('en-ZA'), d.note].filter(Boolean).join(', '), info);
+    el('small', [d.category, new Date(d.created_at).toLocaleDateString('en-ZA', {timeZone:'Africa/Johannesburg'}), d.note].filter(Boolean).join(', '), info);
     var actions = el('div', '', row);
     if(d.direction === 'from_client'){
       var s = el('select', '', actions); s.setAttribute('aria-label', 'Status');
