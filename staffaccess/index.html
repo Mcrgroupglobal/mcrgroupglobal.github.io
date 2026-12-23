@@ -237,6 +237,12 @@ async function clockAction(action){
   if(isIT && action === 'clock_in') args.p_reason = $('reason').value;
   var r = await sb.rpc('clock_action', args);
   if(r.error) say(r.error.message);
+  else if(action === 'clock_out'){
+    // Clocking out ends the session; the reload clears client details from the page.
+    await sb.auth.signOut({scope:'local'});
+    sessionStorage.setItem('bye', 'You have clocked out and signed out.');
+    return location.reload();
+  }
   await loadClock();
 }
 $('punch').onclick = function(){
@@ -392,6 +398,7 @@ $('leave').onclick = $('out').onclick = async function(){ await sb.auth.signOut(
 $('approve').onclick = function(){ setStatus('active'); };
 $('suspend').onclick = function(){ setStatus('suspended'); };
 $('find').oninput = drawClients;
+if(sessionStorage.getItem('bye')){ say(sessionStorage.getItem('bye')); sessionStorage.removeItem('bye'); }
 start();
 </script>
 </body>
