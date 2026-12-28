@@ -95,3 +95,44 @@ $('newJob').onclick = async function(){
   if(r.error) return say(r.error.message);
   (codes[c.id] = codes[c.id] || []).push(r.data); showCodes(); drawClients(); redrawBilling(c);
 };
+
+// Financial Documents History: progress of each job, and review / release of finished statements.
+var REVIEW_STATUS = {review:'Waiting for review', released:'Released to client', rejected:'Rejected for revision', superseded:'Replaced by a newer version'};
+
+async function loadHistory(c){
+  var box = $('history');
+  box.textContent = 'Loading...';
+  var res = await Promise.all([
+    sb.rpc('job_stages', {p_client:c.id}),
+    sb.from('deliverables').select('*').eq('client_id', c.id).order('version', {ascending:false}),
+    sb.rpc('can_release')]);
+  if(current.id !== c.id) return;
+  if(res[0].error || res[1].error){ box.textContent = 'Could not load the history. Open this page again.'; return; }
+  box.textContent = '';
+  if(!res[0].data.length) el('p', 'No work recorded yet.', box);
+  res[0].data.forEach(function(job){
+    var wrap = el('div', '', box); wrap.className = 'job';
+    el('div', job.code, wrap).className = 'code';
+    wrap.appendChild(Bill.tracker(job.stage));
+    res[1].data.filter(function(d){ return d.project_id === job.project_id; }).forEach(function(d){
+      var row = el('div', '', wrap); row.className = 'doc';
+      var info = el('div', 'Financial statements, version ' + d.version, row);
+      el('small', REVIEW_STATUS[d.status] + ', submitted ' + Bill.date(d.submitted_at), info);
+      if(d.comment) el('small', (d.status === 'rejected' ? 'To revise: ' : 'Note: ') + d.comment, info);
+      var acts = el('div', '', row);
+      function btn(label, fn, alt){ var b = el('button', label, acts); b.type = 'button'; if(alt) b.className = 'alt'; b.onclick = fn; return b; }
+      btn('View', async function(){
+        var r = await sb.storage.from('statements').createSignedUrl(d.storage_path, 60, {download:d.code + ' Financial Statements v' + d.version + '.pdf'});
+        if(r.error) say(r.error.message); else location.href = r.data.signedUrl;
+      }, true);
+      if(d.status !== 'review' || res[2].data !== true) return;
+      async function decide(release, comment){
+        var r = await sb.rpc('decide_statement', {p_id:d.id, p_release:release, p_comment:comment});
+        if(r.error) say(r.error.message); else say(release ? 'Released to the client portal.' : 'Sent back for revision.');
+        if(current.id === c.id) loadHistory(c);
+      }
+      btn('Release to client', function(){ if(confirm('Release version ' + d.version + ' of ' + d.code + ' to the client? They will be able to download it.')) decide(true, ''); });
+      btn('Reject for revision', function(){ var t = prompt('What must be revised?'); if(t && t.trim()) decide(false, t.trim()); }, true);
+    });
+  });
+}

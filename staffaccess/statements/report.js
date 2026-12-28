@@ -18,6 +18,7 @@ async function open_(){
  const a=await sb.rpc('job_access',{p_project:p.data.id});
  if(a.error||a.data!==true)return stop('Payment for '+CODE+' has not been marked as paid yet.');
  project=p.data;info=i.data||{};
+ await sb.rpc('start_job',{p_project:project.id});
  // account choices are remembered separately for each client
  storeKey='tb1:'+project.client_id;loadStore();
  store.fye=info.year_end_month||2;$('fye').value=fyEnd();
@@ -183,19 +184,30 @@ for(const [id,field] of [['biz','entity_name'],['regNo','registration_number']])
  const r=await sb.from('client_info').upsert({client_id:project.client_id,[field]:value,updated_by:user.id,updated_at:new Date().toISOString()});
  if(r.error)return alert('Not saved to the client: '+r.error.message);
  info[field]=value});
-$('final').onclick=()=>{
+// true when the statements are complete enough to become a PDF
+function ready(){
  const need=[['biz','the entity name'],['regNo','the registration number'],['prepName','who prepared the statements'],['prepTitle','the professional designation'],['pubDate','the date published']].find(x=>!$(x[0]).value.trim());
- if(need){$(need[0]).focus();return alert('Enter '+need[1]+' first.')}
- if(!txs.length)return alert('Upload the bank statements first.');
- if(txs.some(t=>t.acc===SUS))return alert('Some transactions are still in Suspense (yellow rows). Pick an account for each one first.');
- if($('tb').textContent.includes('DOES NOT')||$('fp').textContent.includes('DOES NOT')||$('cf').textContent.includes('DOES NOT'))return alert('The statements do not balance yet. Check the accounts and journal entries.');
+ if(need){$(need[0]).focus();alert('Enter '+need[1]+' first.');return false}
+ if(!txs.length){alert('Upload the bank statements first.');return false}
+ if(txs.some(t=>t.acc===SUS)){alert('Some transactions are still in Suspense (yellow rows). Pick an account for each one first.');return false}
+ if($('tb').textContent.includes('DOES NOT')||$('fp').textContent.includes('DOES NOT')||$('cf').textContent.includes('DOES NOT')){alert('The statements do not balance yet. Check the accounts and journal entries.');return false}
  const doubts=[];
  if($('msg').querySelector('.bad'))doubts.push('The upload reported problems with a statement (see the red lines under Upload).');
  if(txs.some(isFlipped))doubts.push('Some debits or credits were switched, so Bank differs from the statements.');
  if($('pl').querySelector('th small'))doubts.push('The statements do not cover the whole financial year.');
  if(info.vat_number)doubts.push('This client is VAT registered. The tool does not separate VAT from income and expenses.');
- if(doubts.length&&!confirm(doubts.join('\n\n')+'\n\nCreate the PDF anyway?'))return;
+ if(doubts.length&&!confirm(doubts.join('\n\n')+'\n\nContinue anyway?'))return false;
  try{localStorage.setItem('prep',JSON.stringify(Object.fromEntries(PREP.map(k=>[k,$(k).value.trim()]))))}catch(e){}
- build().save(CODE+' Annual Financial Statements.pdf')};
+ return true}
+$('final').onclick=()=>{if(ready())build().save(CODE+' Annual Financial Statements.pdf')};
+const send=document.createElement('button');send.id='submit';send.textContent='Submit for review';$('final').after(send);
+send.onclick=async()=>{
+ if(!ready()||!confirm('Submit these financial statements for review? The client only sees them after they are released.'))return;
+ send.disabled=true;send.textContent='Submitting...';
+ const path=project.client_id+'/'+crypto.randomUUID()+'.pdf';
+ let r=await sb.storage.from('statements').upload(path,build().output('blob'),{contentType:'application/pdf'});
+ if(!r.error)r=await sb.rpc('submit_statement',{p_project:project.id,p_path:path});
+ send.disabled=false;send.textContent='Submit for review';
+ alert(r.error?'Not submitted: '+r.error.message:'Submitted. It is now under Financial Documents History, waiting for review.')};
 addEventListener('beforeunload',e=>{if(txs.length)e.preventDefault()});
 open_();

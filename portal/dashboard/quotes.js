@@ -1,11 +1,40 @@
-// Quotations and Invoices on the client dashboard. The database only returns this client's published records.
+// Job progress, quotations, invoices and released documents on the client dashboard.
+// The database only returns this client's published and released records.
 (function(){
   var sb = window.mcrSb, card = document.getElementById('billingCard'), list = document.getElementById('billList');
   if(!sb || !card) return;
   function el(tag, text, parent, cls){ var e = document.createElement(tag); if(text) e.textContent = text; if(cls) e.className = cls; parent.appendChild(e); return e; }
   function say(text){ var m = document.getElementById('billMsg'); m.textContent = text; m.hidden = !text; }
+  var progress = document.createElement('div'); progress.className = 'portal-card'; progress.id = 'progressCard';
+  progress.style.marginBottom = '1.25rem'; progress.hidden = true; card.parentNode.insertBefore(progress, card);
+
+  async function loadProgress(user){
+    var res = await Promise.all([
+      sb.rpc('job_stages', {p_client:user.id}),
+      sb.from('deliverables').select('*').eq('client_id', user.id).eq('status', 'released').order('version', {ascending:false})]);
+    progress.textContent = '';
+    var jobs = (res[0].data || []).filter(function(j){ return j.stage > 0; });
+    progress.hidden = !jobs.length;
+    if(!jobs.length) return;
+    el('h2', 'Your job progress', progress);
+    jobs.forEach(function(j){
+      var wrap = el('div', '', progress); wrap.style.marginBottom = '1rem';
+      el('div', j.code, wrap, 'doc-name');
+      wrap.appendChild(Bill.tracker(j.stage));
+      // the latest released version of each job
+      var d = (res[1].data || []).find(function(x){ return x.project_id === j.project_id; });
+      if(!d) return;
+      var b = el('button', 'Download financial statements', wrap, 'pbtn pbtn-primary'); b.type = 'button';
+      b.style.width = 'auto';
+      b.onclick = async function(){
+        var r = await sb.storage.from('statements').createSignedUrl(d.storage_path, 60, {download:d.code + ' Financial Statements.pdf'});
+        if(r.error) say('Could not download the file. Please refresh the page.'); else location.href = r.data.signedUrl;
+      };
+    });
+  }
   async function load(){
     var user = (await sb.auth.getUser()).data.user; if(!user) return;
+    loadProgress(user);
     var r = await sb.from('billing').select('*').eq('client_id', user.id).order('created_at', {ascending:false});
     list.textContent = '';
     if(r.error) return say('Could not load your quotations. Please refresh the page.');

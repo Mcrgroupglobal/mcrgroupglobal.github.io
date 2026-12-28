@@ -102,6 +102,7 @@ textarea{width:100%;padding:14px 16px;border:1.5px solid transparent;border-radi
 #cInfo dt{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}#cInfo dd{margin:2px 0 0;font-weight:600}#cInfo a{color:inherit}#cInfo>div:last-child{display:block}
 .badge{display:inline-block;padding:1px 10px;border-radius:99px;font-size:12px;background:var(--soft)}
 .badge.active{background:#e3f4e8;color:#146c2e}.badge.pending{background:#fff3cd;color:#7a5b00}.badge.suspended{background:#fdecea;color:#b02a1c}
+.job{border-top:1px solid var(--line);padding:16px 0}.job .doc{margin-left:0}
 .qline{display:grid;grid-template-columns:minmax(0,1fr) 90px 140px auto;gap:8px;margin-bottom:8px}.qtotal{font-weight:700;text-align:right;margin:0}
 .quote>button{align-self:flex-start}.quote label{font-size:13px;color:var(--muted)}
 @media(max-width:600px){.qline{grid-template-columns:1fr 1fr auto}.qline input:first-child{grid-column:1/-1}}
@@ -375,7 +376,8 @@ async function pick(id){
   $('suspend').hidden = current.status === 'suspended';
   ['docs','info','bill','work','hist'].forEach(function(v){ $('v' + v[0].toUpperCase() + v.slice(1)).hidden = v !== view; });
   if(view === 'info') return loadInfo(current);
-  if(view === 'work' || view === 'hist') return loadProjects(current);
+  if(view === 'work') return loadProjects(current);
+  if(view === 'hist') return loadHistory(current);
   if(view === 'bill') return loadBilling(current);
   var r = await sb.from('documents').select('*').eq('client_id', id).order('created_at', {ascending:false});
   if(current.id !== id) return;
@@ -490,7 +492,7 @@ async function loadProjects(c){
   if(current.id !== c.id) return;
   if(r.error) return say(r.error.message);
   if(r.data.length){ codes[c.id] = r.data.map(function(p){ return p.code; }).reverse(); showCodes(); drawClients(); }
-  [['projects','No projects yet.'], ['history','No work recorded yet.']].forEach(function(x){
+  [['projects','No projects yet.']].forEach(function(x){
     var box = $(x[0]); box.textContent = '';
     if(!r.data.length) el('p', x[1], box);
     r.data.forEach(function(p){

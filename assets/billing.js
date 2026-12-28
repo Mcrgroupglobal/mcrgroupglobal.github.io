@@ -54,3 +54,28 @@ var Bill = {
   },
   download: async function(q, kind){ (await Bill.pdf(q, kind)).save(Bill.number(q, kind) + '.pdf'); }
 };
+
+// Job progress steps, shown to staff and clients. stage: 0 not quoted yet, 1 to 6 as below.
+Bill.STAGES = ['Quoted', 'Approved', 'Paid', 'In progress', 'Under review', 'Ready'];
+Bill.tracker = function(stage){
+  if(!document.getElementById('trackCss')){
+    var css = document.createElement('style'); css.id = 'trackCss';
+    css.textContent = '.track{display:flex;list-style:none;padding:0;margin:10px 0 4px;counter-reset:s}' +
+      '.track li{flex:1;text-align:center;font-size:12px;line-height:1.3;color:#8a929c;position:relative;counter-increment:s;min-width:0}' +
+      '.track li:before{content:counter(s);display:block;width:24px;height:24px;line-height:24px;margin:0 auto 4px;border-radius:50%;background:#e3e6ea;position:relative;z-index:1}' +
+      '.track li+li:after{content:"";position:absolute;top:11px;right:50%;width:100%;height:2px;background:#e3e6ea}' +
+      '.track li.done{color:#0b0c0e}.track li.done:before,.track li.now:before{background:#0b0c0e;color:#fff}.track li.done:after,.track li.now:after{background:#0b0c0e}' +
+      '.track li.done:before{content:"\\2713"}.track li.now{color:#0b0c0e;font-weight:700}' +
+      '@media(max-width:600px){.track li{font-size:10px}}';
+    document.head.appendChild(css);
+  }
+  var ol = document.createElement('ol'); ol.className = 'track';
+  Bill.STAGES.forEach(function(name, i){
+    var li = document.createElement('li'); li.textContent = name;
+    // "Ready" is the finish, so it shows as done
+    if(i + 1 < stage || stage === 6) li.className = 'done';
+    else if(i + 1 === stage){ li.className = 'now'; li.setAttribute('aria-current', 'step'); }
+    ol.appendChild(li);
+  });
+  return ol;
+};
