@@ -231,7 +231,7 @@ textarea{width:100%;padding:14px 16px;border:1.5px solid transparent;border-radi
 
 <script src="/assets/supabase.js"></script>
 <script>
-var sb = supabase.createClient('https://bikeejrywybarlwljjvv.supabase.co', 'sb_publishable_V_boxojWqDKSid4cKo6nWA_M1Zd3Exl');
+var sb = supabase.createClient('https://bikeejrywybarlwljjvv.supabase.co', 'sb_publishable_V_boxojWqDKSid4cKo6nWA_M1Zd3Exl', {auth:{storageKey:'mcr-staff-auth'}});
 var BUCKET = 'client-documents', clients = [], current = null, me = null, timer;
 var view = 'docs', openId = null, codes = {};
 var VIEWS = [['info','General Entity Information'], ['bill','Billings'], ['work','Financial Documentation Workspace'], ['hist','Financial Documents History']];
@@ -570,6 +570,8 @@ $('sendReset').onclick = async function(){
   say(r.error ? r.error.message : 'If that email is registered, a reset link is on its way.');
 };
 $('em').onkeydown = function(e){ if(e.key === 'Enter'){ e.preventDefault(); $('sendReset').click(); } };
+// signed out here or in another staff tab: go back to the sign-in screen rather than failing quietly
+sb.auth.onAuthStateChange(function(ev){ if(ev === 'SIGNED_OUT' && !$('app').hidden) location.reload(); });
 $('leave').onclick = $('out').onclick = async function(){ await sb.auth.signOut(); location.reload(); };
 $('approve').onclick = function(){ setStatus('active'); };
 $('suspend').onclick = function(){ setStatus('suspended'); };

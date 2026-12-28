@@ -1,6 +1,6 @@
 // Financial Documentation Project: loads the client behind a project code and builds the final PDF
 // from the statements already on screen, so the PDF always matches what staff checked.
-const sb=supabase.createClient('https://bikeejrywybarlwljjvv.supabase.co','sb_publishable_V_boxojWqDKSid4cKo6nWA_M1Zd3Exl');
+const sb=supabase.createClient('https://bikeejrywybarlwljjvv.supabase.co','sb_publishable_V_boxojWqDKSid4cKo6nWA_M1Zd3Exl', {auth:{storageKey:'mcr-staff-auth'}});
 const CODE=new URLSearchParams(location.search).get('project')||'';
 const PREP=['prepName','prepTitle','prepNumber','prepAddress'];
 let info=null,project=null;
