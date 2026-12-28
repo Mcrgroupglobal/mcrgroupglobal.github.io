@@ -170,7 +170,7 @@ textarea{width:100%;padding:14px 16px;border:1.5px solid transparent;border-radi
     <div id="none" class="box">Choose a client to see their documents, or open the arrow beside a client for more.</div>
     <div id="client" hidden>
       <div class="box head">
-        <div><h2 id="cName"></h2><small id="cInfo"></small></div>
+        <div><h2 id="cName"></h2><p id="cCode" style="font-weight:700"></p><small id="cInfo"></small></div>
         <div><button id="approve">Approve account</button><button id="suspend" class="alt">Suspend</button></div>
       </div>
       <div id="vDocs" class="view">
@@ -206,7 +206,7 @@ textarea{width:100%;padding:14px 16px;border:1.5px solid transparent;border-radi
       <div id="vBill" class="view box" hidden><h3>Billings</h3><p>Not set up yet.</p></div>
       <div id="vWork" class="view box" hidden>
         <h3>Financial Documentation Workspace</h3>
-        <div class="new"><input id="year" type="number" min="2000" max="2100" aria-label="Project year"><button id="newProject">New Financial Documentation Project</button></div>
+        <div class="new"><input id="year" type="number" min="2000" max="2100" aria-label="Project year"><button id="newProject">New job (next Customer Code)</button></div>
         <div id="projects"></div>
       </div>
       <div id="vHist" class="view box" hidden><h3>Financial Documents History</h3><div id="history"></div></div>
@@ -220,7 +220,7 @@ textarea{width:100%;padding:14px 16px;border:1.5px solid transparent;border-radi
 <script>
 var sb = supabase.createClient('https://bikeejrywybarlwljjvv.supabase.co', 'sb_publishable_V_boxojWqDKSid4cKo6nWA_M1Zd3Exl');
 var BUCKET = 'client-documents', clients = [], current = null, me = null, timer;
-var view = 'docs', openId = null;
+var view = 'docs', openId = null, codes = {};
 var VIEWS = [['info','General Entity Information'], ['bill','Billings'], ['work','Financial Documentation Workspace'], ['hist','Financial Documents History']];
 var TYPES = {pdf:'application/pdf', doc:'application/msword', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xls:'application/vnd.ms-excel', xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv:'text/csv',
@@ -305,6 +305,10 @@ async function loadClients(){
   var r = await sb.from('profiles').select('*').eq('role', 'client').order('created_at', {ascending:false});
   if(r.error) return say(r.error.message);
   // Accounts waiting for approval go to the top.
+  var j = await sb.from('projects').select('client_id,code').order('number');
+  if(j.error) say(j.error.message);
+  codes = {};
+  (j.data || []).forEach(function(x){ (codes[x.client_id] = codes[x.client_id] || []).push(x.code); });
   clients = r.data.sort(function(a, b){ return (b.status === 'pending') - (a.status === 'pending'); });
   var n = clients.filter(function(c){ return c.status === 'pending'; }).length;
   $('waiting').textContent = n ? n + (n === 1 ? ' account is' : ' accounts are') + ' waiting for your approval.' : 'No accounts are waiting for approval.';
@@ -324,6 +328,7 @@ function drawClients(){
     var b = el('button', '', item);
     el('span', name.split(/\s+/).filter(Boolean).slice(0, 2).map(function(w){ return w[0]; }).join('').toUpperCase(), b).className = 'av';
     var t = el('span', name, b); t.className = 'nm';
+    el('small', (codes[c.id] || ['No customer code']).slice(-1)[0], t).style.display = 'block';
     el('small', c.full_name + ' (' + c.status + ')', t);
     b.setAttribute('aria-current', cur && view === 'docs');
     b.onclick = function(){ view = 'docs'; pick(c.id); };
@@ -348,6 +353,7 @@ async function pick(id){
   drawClients();
   $('none').hidden = true; $('client').hidden = false;
   $('cName').textContent = current.organisation || current.full_name;
+  showCodes();
   $('cInfo').textContent = [current.full_name, current.phone, current.client_type, 'Status: ' + current.status].filter(Boolean).join(', ');
   $('approve').hidden = current.status === 'active';
   $('suspend').hidden = current.status === 'suspended';
@@ -430,10 +436,15 @@ $('vInfo').onsubmit = async function(e){
   say('Information saved.');
 };
 
+function showCodes(){
+  var list = codes[current.id];
+  $('cCode').textContent = list ? 'Customer Code: ' + list.join(', ') : 'No customer code: there is no cell number on this profile.';
+}
 async function loadProjects(c){
   var r = await sb.from('projects').select('*').eq('client_id', c.id).order('created_at', {ascending:false});
   if(current.id !== c.id) return;
   if(r.error) return say(r.error.message);
+  if(r.data.length){ codes[c.id] = r.data.map(function(p){ return p.code; }).reverse(); showCodes(); drawClients(); }
   [['projects','No projects yet.'], ['history','No work recorded yet.']].forEach(function(x){
     var box = $(x[0]); box.textContent = '';
     if(!r.data.length) el('p', x[1], box);
@@ -441,18 +452,22 @@ async function loadProjects(c){
       var row = el('div', '', box); row.className = 'doc';
       var info = el('div', p.code, row); info.className = 'code';
       el('small', 'Year ' + p.year + ', created ' + new Date(p.created_at).toLocaleDateString('en-ZA', {timeZone:ZONE}), info);
+      if(x[0] === 'projects'){
+        var go = el('a', 'Open', row); go.href = '/staffaccess/statements/?project=' + encodeURIComponent(p.code);
+        go.target = '_blank'; go.rel = 'noopener';
+      }
     });
   });
 }
 $('newProject').onclick = async function(){
   var c = current, year = Number($('year').value);
   if(!(year >= 2000 && year <= 2100)) return say('Enter the project year.');
-  if(!confirm('Create a new ' + year + ' project for ' + (c.organisation || c.full_name) + '? The code cannot be changed or removed.')) return;
+  if(!confirm('Create the next Customer Code (' + year + ') for ' + (c.organisation || c.full_name) + '? The code cannot be changed or removed.')) return;
   this.disabled = true;
   var r = await sb.rpc('create_project', {p_client:c.id, p_year:year});
   this.disabled = false;
   if(r.error) return say(r.error.message);
-  say('Project ' + r.data + ' created.'); if(current.id === c.id) loadProjects(c);
+  say('Customer Code ' + r.data + ' created.'); if(current.id === c.id) loadProjects(c);
 };
 
 async function setStatus(status){
