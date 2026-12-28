@@ -176,6 +176,13 @@ function build(){
   doc.text('Confidential',M,H()-26);doc.text('Page '+p+' of '+total,W()/2,H()-26,{align:'center'});font(7,true);doc.text(CODE,W()-M,H()-26,{align:'right'})}
  return doc}
 
+// a correction to the name or registration number is saved on the client's record
+for(const [id,field] of [['biz','entity_name'],['regNo','registration_number']])$(id).addEventListener('change',async()=>{
+ const value=$(id).value.trim();if(field==='entity_name'&&!value)return;
+ const user=(await sb.auth.getUser()).data.user;
+ const r=await sb.from('client_info').upsert({client_id:project.client_id,[field]:value,updated_by:user.id,updated_at:new Date().toISOString()});
+ if(r.error)return alert('Not saved to the client: '+r.error.message);
+ info[field]=value});
 $('final').onclick=()=>{
  const need=[['biz','the entity name'],['regNo','the registration number'],['prepName','who prepared the statements'],['prepTitle','the professional designation'],['pubDate','the date published']].find(x=>!$(x[0]).value.trim());
  if(need){$(need[0]).focus();return alert('Enter '+need[1]+' first.')}

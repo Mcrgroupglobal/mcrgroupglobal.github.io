@@ -95,6 +95,9 @@ textarea{width:100%;padding:14px 16px;border:1.5px solid transparent;border-radi
 .new{display:flex;gap:10px;margin-bottom:8px;flex-wrap:wrap}.new input{width:120px}
 .code{font-variant-numeric:tabular-nums;letter-spacing:.04em}
 .quote{border-top:2px solid #000;padding-top:16px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.form.closed>label,.form.closed #save,.form.closed #cancelInfo,.form:not(.closed) #editInfo{display:none}
+#infoSummary dl{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 16px;margin:0}#infoSummary dt{color:var(--muted)}#infoSummary dd{margin:0;font-weight:600;white-space:pre-line;overflow-wrap:anywhere}
+@media(max-width:600px){#infoSummary dl{grid-template-columns:1fr;gap:2px}#infoSummary dd{margin-bottom:10px}}
 .qline{display:grid;grid-template-columns:minmax(0,1fr) 90px 140px auto;gap:8px;margin-bottom:8px}.qtotal{font-weight:700;text-align:right;margin:0}
 .quote>button{align-self:flex-start}.quote label{font-size:13px;color:var(--muted)}
 @media(max-width:600px){.qline{grid-template-columns:1fr 1fr auto}.qline input:first-child{grid-column:1/-1}}
@@ -192,6 +195,7 @@ textarea{width:100%;padding:14px 16px;border:1.5px solid transparent;border-radi
       </div>
       <form id="vInfo" class="view box form" hidden>
         <h3>General Entity Information</h3>
+        <div class="full" id="infoSummary" hidden></div>
         <label class="full">Entity name<input name="entity_name" maxlength="160" required></label>
         <label>Registration number<input name="registration_number" maxlength="40" placeholder="0000/000000/07"></label>
         <label>Country of incorporation<input name="country" maxlength="60"></label>
@@ -205,7 +209,7 @@ textarea{width:100%;padding:14px 16px;border:1.5px solid transparent;border-radi
         <label>Financial year end<select name="year_end_month"></select></label>
         <label>Reporting framework<input name="reporting_framework" maxlength="80"></label>
         <label>Currency<input name="currency" maxlength="40"></label>
-        <div class="actions"><small id="saved"></small><button id="save">Save information</button></div>
+        <div class="actions"><small id="saved"></small><button type="button" id="cancelInfo" class="alt">Cancel</button><button id="save">Save information</button><button type="button" id="editInfo">Edit information</button></div>
       </form>
       <div id="vBill" class="view box" hidden><h3>Billings</h3><div class="new"><button id="newJob" type="button">New job (next Customer Code)</button></div><div id="billing"></div></div>
       <div id="vWork" class="view box" hidden>
@@ -350,6 +354,10 @@ function drawClients(){
 }
 
 async function pick(id){
+  if(infoDirty && current && current.id !== id){
+    if(!confirm('You have unsaved General Entity Information. Leave without saving?')) return;
+    infoDirty = false; infoFor = null;
+  }
   // Never carry a chosen file or the previous client's documents over to another client.
   if(!current || current.id !== id){ $('up').reset(); ['from','to','projects','history','billing'].forEach(function(i){ $(i).textContent = ''; }); }
   current = clients.find(function(c){ return c.id === id; });
@@ -412,19 +420,37 @@ function drawDocs(box, docs){
 }
 
 // General Entity Information. The form stays locked until this client's own details are in it.
-var infoFor = null;
+var infoFor = null, infoSaved = null, infoDirty = false;
+// Saved information is shown read-only; the fields open only after "Edit information".
+function closeInfo(row){
+  var f = $('vInfo'), box = $('infoSummary'); box.textContent = '';
+  var list = el('dl', '', box);
+  Array.prototype.forEach.call(f.elements, function(e){
+    if(!e.name) return;
+    el('dt', e.closest('label').firstChild.textContent, list);
+    el('dd', (e.tagName === 'SELECT' ? e.options[e.selectedIndex] && e.options[e.selectedIndex].text : e.value) || 'Not provided', list);
+  });
+  infoSaved = row; infoDirty = false; box.hidden = false; f.classList.add('closed');
+}
+function openInfo(){ $('infoSummary').hidden = true; $('vInfo').classList.remove('closed'); $('cancelInfo').hidden = !infoSaved; }
+function fillInfo(d){ Array.prototype.forEach.call($('vInfo').elements, function(e){ if(e.name) e.value = d[e.name] == null ? '' : d[e.name]; }); }
+$('vInfo').oninput = function(){ infoDirty = true; };
+$('editInfo').onclick = function(){ openInfo(); $('vInfo').entity_name.focus(); };
+$('cancelInfo').onclick = function(){ fillInfo(infoSaved); closeInfo(infoSaved); };
+addEventListener('beforeunload', function(e){ if(infoDirty) e.preventDefault(); });
 function lockInfo(on){ Array.prototype.forEach.call($('vInfo').elements, function(e){ e.disabled = on; }); }
 async function loadInfo(c){
   var f = $('vInfo');
   if(infoFor === c.id) return; // keep what staff are busy typing
-  infoFor = null; f.reset(); $('saved').textContent = 'Loading...'; lockInfo(true);
+  infoFor = null; infoSaved = null; infoDirty = false; f.reset(); openInfo(); $('saved').textContent = 'Loading...'; lockInfo(true);
   var r = await sb.from('client_info').select('*').eq('client_id', c.id).maybeSingle();
   if(current.id !== c.id) return;
   if(r.error){ $('saved').textContent = 'Could not load. Open this page again.'; return say(r.error.message); }
   var d = r.data || {entity_name:c.organisation, country:'South Africa', year_end_month:2, reporting_framework:'IFRS for SMEs', currency:'South African Rand (R)'};
-  Array.prototype.forEach.call(f.elements, function(e){ if(e.name) e.value = d[e.name] == null ? '' : d[e.name]; });
+  fillInfo(d);
   $('saved').textContent = r.data ? 'Last saved ' + new Date(r.data.updated_at).toLocaleDateString('en-ZA', {timeZone:ZONE}) : 'Not saved yet.';
   infoFor = c.id; lockInfo(false);
+  if(r.data) closeInfo(d);
 }
 $('vInfo').onsubmit = async function(e){
   e.preventDefault();
@@ -436,7 +462,7 @@ $('vInfo').onsubmit = async function(e){
   var r = await sb.from('client_info').upsert(row);
   $('save').disabled = false;
   if(r.error) return say('Not saved: ' + r.error.message);
-  if(infoFor === id) $('saved').textContent = 'Saved.';
+  if(infoFor === id){ $('saved').textContent = 'Saved.'; closeInfo(row); }
   say('Information saved.');
 };
 
