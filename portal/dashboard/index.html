@@ -1378,6 +1378,7 @@ img,svg,video{max-width:100%}
 .badge{display:inline-block;font-size:.72rem;font-weight:600;padding:.18rem .55rem;border-radius:99px;background:var(--gray-100);color:var(--gray-500);white-space:nowrap}
 .badge.new{background:var(--navy);color:var(--white)}.badge.ok{background:#e3f4ea;color:#1d5c34}.badge.wip{background:#fff1d6;color:#7a5200}
 .empty{font-size:.92rem;color:var(--gray-300);padding:.6rem 0}
+.bill-acts{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end}#billList .doc-item{flex-wrap:wrap}#billList .pbtn{width:auto;margin:0}
 .dropzone{border:2px dashed var(--gray-200);border-radius:10px;padding:1.4rem 1rem;text-align:center;cursor:pointer;background:var(--off-white);transition:var(--transition)}
 .dropzone:hover,.dropzone.drag{border-color:var(--navy);background:#eef3fa}
 .dropzone b{display:block;color:var(--navy);margin-bottom:.2rem}.dropzone small{color:var(--gray-300)}
@@ -1513,6 +1514,12 @@ img,svg,video{max-width:100%}
       <div class="stat"><b id="stAtt">0</b><span>Documents for your attention</span></div>
       <div class="stat"><b id="stSub">0</b><span>Documents submitted</span></div>
       <div class="stat"><b id="stWip">0</b><span>Being reviewed</span></div>
+    </div>
+
+    <div class="portal-card" id="billingCard" style="margin-bottom:1.25rem">
+      <h2>Quotations and Invoices</h2>
+      <div id="billMsg" class="pmsg" role="status" aria-live="polite" hidden></div>
+      <ul class="doc-list" id="billList"></ul>
     </div>
 
     <div class="dash-grid">
@@ -1690,6 +1697,7 @@ document.querySelectorAll('.faq-question').forEach(button => {
 
   if(!window.supabase){ var m=$('pmsg')||$('subMsg'); if(m){ m.textContent='The portal could not load. Please refresh the page or try again later.'; m.className='pmsg bad'; m.hidden=false; } return; }
   var sb = window.supabase.createClient(CFG.url, CFG.key, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
+  window.mcrSb = sb;
 
   function getProfile(uid){
     return sb.from('profiles').select('full_name,organisation,role,status').eq('id', uid).maybeSingle().then(function(r){ return r.data || null; });
@@ -1925,5 +1933,9 @@ document.querySelectorAll('#menu-overlay a[href="#contact"]').forEach(function(a
   });
 });
 </script>
+<script src="/assets/jspdf.umd.min.js"></script>
+<script src="/assets/jspdf.plugin.autotable.min.js"></script>
+<script src="/assets/billing.js"></script>
+<script src="quotes.js"></script>
 </body>
 </html>

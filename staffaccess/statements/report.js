@@ -15,6 +15,8 @@ async function open_(){
  if(p.error||!p.data)return stop('Project '+CODE+' could not be opened with this account.');
  const i=await sb.from('client_info').select('*').eq('client_id',p.data.client_id).maybeSingle();
  if(i.error)return stop('The client information could not be loaded. Refresh the page.');
+ const a=await sb.rpc('job_access',{p_project:p.data.id});
+ if(a.error||a.data!==true)return stop('Payment for '+CODE+' has not been marked as paid yet.');
  project=p.data;info=i.data||{};
  // account choices are remembered separately for each client
  storeKey='tb1:'+project.client_id;loadStore();
