@@ -98,6 +98,10 @@ textarea{width:100%;padding:14px 16px;border:1.5px solid transparent;border-radi
 .form.closed>label,.form.closed #save,.form.closed #cancelInfo,.form:not(.closed) #editInfo{display:none}
 #infoSummary dl{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 16px;margin:0}#infoSummary dt{color:var(--muted)}#infoSummary dd{margin:0;font-weight:600;white-space:pre-line;overflow-wrap:anywhere}
 @media(max-width:600px){#infoSummary dl{grid-template-columns:1fr;gap:2px}#infoSummary dd{margin-bottom:10px}}
+#cInfo{display:flex;flex-wrap:wrap;gap:12px 32px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+#cInfo dt{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}#cInfo dd{margin:2px 0 0;font-weight:600}#cInfo a{color:inherit}#cInfo>div:last-child{display:block}
+.badge{display:inline-block;padding:1px 10px;border-radius:99px;font-size:12px;background:var(--soft)}
+.badge.active{background:#e3f4e8;color:#146c2e}.badge.pending{background:#fff3cd;color:#7a5b00}.badge.suspended{background:#fdecea;color:#b02a1c}
 .qline{display:grid;grid-template-columns:minmax(0,1fr) 90px 140px auto;gap:8px;margin-bottom:8px}.qtotal{font-weight:700;text-align:right;margin:0}
 .quote>button{align-self:flex-start}.quote label{font-size:13px;color:var(--muted)}
 @media(max-width:600px){.qline{grid-template-columns:1fr 1fr auto}.qline input:first-child{grid-column:1/-1}}
@@ -177,7 +181,7 @@ textarea{width:100%;padding:14px 16px;border:1.5px solid transparent;border-radi
     <div id="none" class="box">Choose a client to see their documents, or open the arrow beside a client for more.</div>
     <div id="client" hidden>
       <div class="box head">
-        <div><h2 id="cName"></h2><p id="cCode" style="font-weight:700"></p><small id="cInfo"></small></div>
+        <div><h2 id="cName"></h2><p id="cCode" style="font-weight:700"></p><dl id="cInfo"></dl></div>
         <div><button id="approve">Approve account</button><button id="suspend" class="alt">Suspend</button></div>
       </div>
       <div id="vDocs" class="view">
@@ -366,7 +370,7 @@ async function pick(id){
   $('none').hidden = true; $('client').hidden = false;
   $('cName').textContent = current.organisation || current.full_name;
   showCodes();
-  $('cInfo').textContent = [current.full_name, current.phone, current.client_type, 'Status: ' + current.status].filter(Boolean).join(', ');
+  showDetails(current);
   $('approve').hidden = current.status === 'active';
   $('suspend').hidden = current.status === 'suspended';
   ['docs','info','bill','work','hist'].forEach(function(v){ $('v' + v[0].toUpperCase() + v.slice(1)).hidden = v !== view; });
@@ -466,6 +470,17 @@ $('vInfo').onsubmit = async function(e){
   say('Information saved.');
 };
 
+function showDetails(c){
+  var box = $('cInfo'); box.textContent = '';
+  [['Contact person', c.full_name], ['Cell number', c.phone], ['Client type', c.client_type], ['Status', c.status]].forEach(function(x){
+    if(!x[1]) return;
+    var pair = el('div', '', box); el('dt', x[0], pair);
+    var dd = el('dd', '', pair);
+    if(x[0] === 'Cell number'){ var a = el('a', x[1], dd); a.href = 'tel:' + x[1].replace(/[^0-9+]/g, ''); }
+    else if(x[0] === 'Status') el('span', x[1].charAt(0).toUpperCase() + x[1].slice(1), dd).className = 'badge ' + x[1];
+    else dd.textContent = x[1];
+  });
+}
 function showCodes(){
   var list = codes[current.id];
   $('cCode').textContent = list ? 'Customer Code: ' + list.join(', ') : 'No customer code: there is no cell number on this profile.';
