@@ -4,6 +4,9 @@ const sb=supabase.createClient('https://bikeejrywybarlwljjvv.supabase.co','sb_pu
 const CODE=new URLSearchParams(location.search).get('project')||'';
 const PREP=['prepName','prepTitle','prepNumber','prepAddress'];
 let info=null,project=null;
+// our own letterhead and company details, printed on the cover of every set of statements
+const FIRM={name:'MCR Group Global (PTY) LTD',reg:'2026/155987/07',address:'9209 Unomyayi Circle, Pimville, Johannesburg, 1809'};
+const logo=new Image();logo.src='/logo.png';
 
 function stop(text){$('gate').textContent=text+' ';const a=document.createElement('a');a.href='/staffaccess/';a.textContent='Back to Staff access';$('gate').appendChild(a)}
 async function open_(){
@@ -74,14 +77,16 @@ function build(){
  const yearCols=years.map(x=>x+'\nR');
  const heading=label=>({cells:[label],bold:true});
 
- // cover
- y=200;para(name.toUpperCase(),{size:16,bold:true,center:true});
+ // cover: letterhead first
+ doc.addImage(logo,'PNG',W()/2-65,30,130,130,'logo','FAST');doc.setLineWidth(.8);doc.line(M,164,W()-M,164);
+ y=220;para(name.toUpperCase(),{size:16,bold:true,center:true});
  if(reg)para('(Registration number '+reg+')',{size:9,center:true});y+=30;
  para('ANNUAL FINANCIAL STATEMENTS',{size:10,bold:true,center:true,gap:0});para(period,{size:10,center:true});y+=90;
  const top=y-18;para('These financial statements have not been audited or independently reviewed.',{bold:true,center:true,size:8});y+=10;
+ para(FIRM.name,{bold:true,center:true,size:9,gap:2});para('Registration number '+FIRM.reg,{center:true,gap:2});para(FIRM.address,{center:true,gap:10});
  para('Prepared by: '+$('prepName').value.trim(),{center:true,gap:2});para('Professional designation: '+$('prepTitle').value.trim(),{center:true,gap:2});
- para('Date published: '+day($('pubDate').value),{center:true,gap:2});doc.setLineWidth(.8);doc.rect(M+20,top,W()-2*M-40,y-top+4);
- para('Customer Code: '+CODE,{center:true,bold:true,size:9});
+ para('Date published: '+day($('pubDate').value),{center:true,gap:2});
+ y+=4;para('Customer Code: '+CODE,{center:true,bold:true,size:9,gap:0});doc.setLineWidth(.8);doc.rect(M+20,top,W()-2*M-40,y-top+2);
 
  // contents and general information
  const sections=['General information','Directors\u2019 responsibilities and approval','Directors\u2019 report','Compiler\u2019s report','Statement of financial position','Statement of comprehensive income','Statement of changes in equity','Statement of cash flows','Accounting policies','Notes to the financial statements','Supplementary: detailed income statement','Supplementary: monthly income and expenses'];
@@ -188,6 +193,7 @@ for(const [id,field] of [['biz','entity_name'],['regNo','registration_number']])
 function ready(){
  const need=[['biz','the entity name'],['regNo','the registration number'],['prepName','who prepared the statements'],['prepTitle','the professional designation'],['pubDate','the date published']].find(x=>!$(x[0]).value.trim());
  if(need){$(need[0]).focus();alert('Enter '+need[1]+' first.');return false}
+ if(!logo.complete||!logo.naturalWidth){logo.src='/logo.png';alert('The logo has not loaded yet. Wait a moment and try again.');return false}
  if(!txs.length){alert('Upload the bank statements first.');return false}
  if(txs.some(t=>t.acc===SUS)){alert('Some transactions are still in Suspense (yellow rows). Pick an account for each one first.');return false}
  if($('tb').textContent.includes('DOES NOT')||$('fp').textContent.includes('DOES NOT')||$('cf').textContent.includes('DOES NOT')){alert('The statements do not balance yet. Check the accounts and journal entries.');return false}
