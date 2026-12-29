@@ -113,7 +113,7 @@ async function loadHistory(c){
   res[0].data.forEach(function(job){
     var wrap = el('div', '', box); wrap.className = 'job';
     el('div', job.code, wrap).className = 'code';
-    wrap.appendChild(Bill.tracker(job.stage));
+    el('div', job.stage > 0 ? 'Stage: ' + Bill.STAGES[job.stage - 1] : 'Not quoted yet', wrap);
     res[1].data.filter(function(d){ return d.project_id === job.project_id; }).forEach(function(d){
       var row = el('div', '', wrap); row.className = 'doc';
       var info = el('div', 'Financial statements, version ' + d.version, row);
